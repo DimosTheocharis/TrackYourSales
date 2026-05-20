@@ -50,3 +50,32 @@ class FolderVectorStoreIndex(object):
 
         # update the query engine
         self.queryEngine = self.index.as_query_engine(similarity_top_k=4)
+
+
+    def forgetFile(self, fileName: str) -> None:
+        '''
+            Removes file {fileName} from {self.folderPath} and deletes all 
+            related nodes from the index.
+        '''
+        filePath = os.path.join(self.folderPath, fileName)
+        if (os.path.isfile(filePath)):
+            with open(filePath, 'r') as f:
+                data = json.load(f)
+
+                # create documents from data
+                documents = SalesSchema.convertDataToDocuments(data)
+
+                for document in documents:
+                    # check if document exists inside the index
+                    if (document.doc_id in self.index.ref_doc_info):
+                        # finally remove document (and its nodes)
+                        self.index.delete_ref_doc(document.doc_id, delete_from_docstore=True)
+                        print(f'✅ Deleted document {document.doc_id}')
+                    else:
+                        print(f'❌ Document {document.doc_id} is not found inside the index.')
+
+            # delete file from {self.folder}
+            os.remove(filePath)
+            print(f'Deleted file {filePath}')
+        else:
+            print(f'There is no file {fileName} inside {self.folderPath}')
